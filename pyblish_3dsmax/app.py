@@ -44,6 +44,7 @@ def _discover_gui():
     for gui in guis:
         try:
             gui = __import__(gui)
+            gui.show
         except (ImportError, AttributeError):
             continue
         else:
@@ -53,8 +54,12 @@ def _discover_gui():
 def show(main_widget):
     """Try showing the most desirable GUI."""
     app = _discover_gui()
-    app.settings.WindowTitle = "Pyblish (3dsmax)"
-    app.show(main_widget)
+    if app is None:
+        raise RuntimeError("No registered Pyblish GUI is available")
+    settings = getattr(app, "settings", None)
+    if settings is not None and hasattr(settings, "WindowTitle"):
+        settings.WindowTitle = "Pyblish (3dsmax)"
+    return app.show(main_widget)
 
 
 def setup():
@@ -63,12 +68,13 @@ def setup():
     Register plug-ins and integrate into the host
 
     """
-    pyblish.api.register_gui('pyblish_lite')
+    if not pyblish.api.registered_guis():
+        pyblish.api.register_gui('pyblish_lite')
     register_plugins()
     register_host()
     print("pyblish: Pyblish loaded successfully.")
     main_widget = get_main_widget()
-    show(main_widget)
+    return show(main_widget)
 
 
 def get_main_widget():
